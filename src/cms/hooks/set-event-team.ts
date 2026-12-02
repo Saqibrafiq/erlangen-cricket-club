@@ -16,9 +16,12 @@ export function pickClubTeamId(teams: readonly unknown[]): number | string | nul
   return club ? relationId(club) : null
 }
 
-async function getFixtureTeam(req: PayloadRequest, id: number | string) {
+async function getFixtureEvent(req: PayloadRequest, id: number | string) {
   const fixture = await req.payload.findByID({ collection: 'fixtures', id, depth: 1, req })
-  return pickClubTeamId([fixture.team1, fixture.team2])
+  return {
+    team: pickClubTeamId([fixture.team1, fixture.team2]),
+    competition: relationId(fixture.competition),
+  }
 }
 
 async function getPracticeTeam(req: PayloadRequest, id: number | string) {
@@ -32,24 +35,33 @@ async function getPracticeTeam(req: PayloadRequest, id: number | string) {
 }
 
 /**
- * The ECC team an answer, attendance record or squad belongs to, derived from its fixture or
- * practice, never taken from the request. A request that names another team is refused, so a
- * captain cannot record for a team they do not lead (ADR-0024).
+ * The ECC team (and for a match, the competition) an answer, attendance record or squad belongs to,
+ * derived from its fixture or practice, never taken from the request. A request that names another
+ * team is refused, so a captain cannot record for a team they do not lead (ADR-0024). A match gives
+ * the competition its season squad leads (app ADR-0008); a practice of the club has no team.
  */
 export const setEventTeam: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
   const stored = originalDoc as { fixture?: unknown; practice?: unknown } | undefined
   const fixtureId = relationId(data.fixture ?? stored?.fixture)
   const practiceId = relationId(data.practice ?? stored?.practice)
-  let team: number | string | null = null
-  if (fixtureId !== null) team = await getFixtureTeam(req, fixtureId)
-  else if (practiceId !== null) team = await getPracticeTeam(req, practiceId)
-
-  if (team === null) {
-    throw new APIError('The fixture or practice does not belong to an ECC team.', BAD_REQUEST)
-  }
   const requested = relationId(data.team)
-  if (requested !== null && requested !== team) {
-    throw new APIError('The team does not match the fixture or practice.', FORBIDDEN)
+
+  if (fixtureId !== null) {
+    const { team, competition } = await getFixtureEvent(req, fixtureId)
+    if (team === null) {
+      throw new APIError('The fixture does not belong to an ECC team.', BAD_REQUEST)
+    }
+    if (requested !== null && requested !== team) {
+      throw new APIError('The team does not match the fixture or practice.', FORBIDDEN)
+    }
+    return { ...data, team, competition }
   }
-  return { ...data, team }
+  if (practiceId !== null) {
+    const team = await getPracticeTeam(req, practiceId)
+    if (requested !== null && requested !== team) {
+      throw new APIError('The team does not match the fixture or practice.', FORBIDDEN)
+    }
+    return { ...data, team }
+  }
+  throw new APIError('The record needs a fixture or a practice.', BAD_REQUEST)
 }

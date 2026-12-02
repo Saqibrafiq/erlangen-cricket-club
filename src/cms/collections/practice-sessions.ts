@@ -1,12 +1,14 @@
 import type { CollectionConfig } from 'payload'
 
-import { adminsOrOwnTeam } from '../access/members-app'
+import { adminsOrAnyCaptain } from '../access/members-app'
 import { adminField, admins, members } from '../access/roles'
 import { validateTime } from '../fields/validate-time'
 
 /**
- * Team practices for the members' app (ADR-0024). The app creates one per team for each weekend
- * match (Saturday → Wednesday, Sunday → Thursday); the admin adds others by hand (Q-1).
+ * Practices for the members' app (ADR-0024). From the 2027 season they are the club's: open to every
+ * member, with no team, created by the app once a day before weekend matches (Saturday → Wednesday,
+ * Sunday → Thursday); the admin adds others by hand (Q-1, app ADR-0008). Earlier practices keep
+ * their team.
  */
 export const practiceSessions: CollectionConfig = {
   slug: 'practice-sessions',
@@ -19,8 +21,8 @@ export const practiceSessions: CollectionConfig = {
   access: {
     read: members,
     create: admins,
-    // The captain closes the check-in (isRecorded); everything else is the Board's.
-    update: adminsOrOwnTeam,
+    // Any captain closes the check-in (isRecorded); everything else is the Board's.
+    update: adminsOrAnyCaptain,
     delete: admins,
   },
   indexes: [{ fields: ['team', 'date'], unique: true }],
@@ -32,7 +34,6 @@ export const practiceSessions: CollectionConfig = {
           name: 'team',
           type: 'relationship',
           relationTo: 'teams',
-          required: true,
           filterOptions: { isClubTeam: { equals: true } },
           access: { update: adminField },
           admin: { width: '34%' },

@@ -26,6 +26,7 @@ import { players } from './cms/collections/players'
 import { playerSeasons } from './cms/collections/player-seasons'
 import { practiceSessions } from './cms/collections/practice-sessions'
 import { pushSubscriptions } from './cms/collections/push-subscriptions'
+import { seasonSquads } from './cms/collections/season-squads'
 import { spielerpasses } from './cms/collections/spielerpasses'
 import { sponsors } from './cms/collections/sponsors'
 import { squads } from './cms/collections/squads'
@@ -71,6 +72,7 @@ export default buildConfig({
     matchSheets,
     storedFiles,
     squads,
+    seasonSquads,
     spielerpasses,
     pushSubscriptions,
     notificationLog,

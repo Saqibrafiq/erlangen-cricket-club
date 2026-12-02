@@ -83,5 +83,13 @@ export const availabilityResponses: CollectionConfig = {
       // Derived from the event by the hook; read by the access rules.
       admin: { readOnly: true, position: 'sidebar' },
     },
+    {
+      name: 'competition',
+      type: 'relationship',
+      relationTo: 'competitions',
+      index: true,
+      // A match's competition, derived by the hook: its squad's captain reads the reasons.
+      admin: { readOnly: true, position: 'sidebar' },
+    },
   ],
 }

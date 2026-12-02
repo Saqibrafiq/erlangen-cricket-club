@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { adminsOrOwnTeam, createForOwnTeam } from '../access/members-app'
+import { adminsOrSquadCaptain, createForSquadCaptain } from '../access/members-app'
 import { adminField, admins } from '../access/roles'
 import { setEventTeam } from '../hooks/set-event-team'
 
@@ -33,11 +33,11 @@ export const matchSheets: CollectionConfig = {
   labels: { singular: 'Signed match sheet', plural: 'Signed match sheets' },
   admin: { group: 'Members’ app', defaultColumns: ['fixture', 'team', 'updatedAt'] },
   access: {
-    read: adminsOrOwnTeam,
-    create: createForOwnTeam,
-    update: adminsOrOwnTeam,
+    read: adminsOrSquadCaptain,
+    create: createForSquadCaptain,
+    update: adminsOrSquadCaptain,
     // The captain may remove a wrong photo of their own team's sheet, not only replace it.
-    delete: adminsOrOwnTeam,
+    delete: adminsOrSquadCaptain,
   },
   upload: PHOTO_UPLOAD,
   hooks: { beforeChange: [setEventTeam] },
@@ -55,6 +55,14 @@ export const matchSheets: CollectionConfig = {
       type: 'relationship',
       relationTo: 'teams',
       required: true,
+      admin: { readOnly: true, position: 'sidebar' },
+    },
+    {
+      name: 'competition',
+      type: 'relationship',
+      relationTo: 'competitions',
+      index: true,
+      // Derived from the fixture by the hook; its season squad's captain sees the photo.
       admin: { readOnly: true, position: 'sidebar' },
     },
   ],

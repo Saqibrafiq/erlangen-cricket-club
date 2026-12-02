@@ -1,6 +1,6 @@
 import type { CollectionConfig, Field } from 'payload'
 
-import { adminsOrOwnTeam, squadSelectionReaders } from '../access/members-app'
+import { adminsOrSquadCaptain, squadSelectionReaders } from '../access/members-app'
 import { adminField, admins, members } from '../access/roles'
 import { guardSquadChanges } from '../hooks/guard-squad-changes'
 import { setEventTeam } from '../hooks/set-event-team'
@@ -31,7 +31,7 @@ export const squads: CollectionConfig = {
     // Status and deadline for all members; the selection itself per field (squadSelectionReaders).
     read: members,
     create: admins,
-    update: adminsOrOwnTeam,
+    update: adminsOrSquadCaptain,
     delete: admins,
   },
   hooks: {
@@ -170,6 +170,14 @@ export const squads: CollectionConfig = {
       type: 'relationship',
       relationTo: 'teams',
       required: true,
+      admin: { readOnly: true, position: 'sidebar' },
+    },
+    {
+      name: 'competition',
+      type: 'relationship',
+      relationTo: 'competitions',
+      index: true,
+      // Derived from the fixture by the hook; its season squad's captain leads this squad.
       admin: { readOnly: true, position: 'sidebar' },
     },
   ],

@@ -27,6 +27,7 @@ import * as migration_20261118_232801_spielerpass_valid_from from './20261118_23
 import * as migration_20261122_235823_squad_no_shows_recorded from './20261122_235823_squad_no_shows_recorded';
 import * as migration_20261123_220045_push_subscription_locale from './20261123_220045_push_subscription_locale';
 import * as migration_20261123_233740_squad_status_stamp from './20261123_233740_squad_status_stamp';
+import * as migration_20261202_142352_season_squads from './20261202_142352_season_squads';
 
 export const migrations = [
   {
@@ -172,6 +173,11 @@ export const migrations = [
   {
     up: migration_20261123_233740_squad_status_stamp.up,
     down: migration_20261123_233740_squad_status_stamp.down,
-    name: '20261123_233740_squad_status_stamp'
+    name: '20261123_233740_squad_status_stamp',
+  },
+  {
+    up: migration_20261202_142352_season_squads.up,
+    down: migration_20261202_142352_season_squads.down,
+    name: '20261202_142352_season_squads'
   },
 ];
