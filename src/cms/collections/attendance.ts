@@ -1,6 +1,10 @@
 import type { CollectionConfig } from 'payload'
 
-import { adminsOrOwnTeam, adminsOwnTeamOrOwnPlayer, createForOwnTeam } from '../access/members-app'
+import {
+  adminsAnyCaptainOrOwnPlayer,
+  adminsOrAnyCaptain,
+  createForAnyCaptain,
+} from '../access/members-app'
 import { setEventTeam } from '../hooks/set-event-team'
 
 /**
@@ -15,10 +19,10 @@ export const attendance: CollectionConfig = {
     defaultColumns: ['practice', 'player', 'attended', 'isWalkIn'],
   },
   access: {
-    read: adminsOwnTeamOrOwnPlayer,
-    create: createForOwnTeam,
-    update: adminsOrOwnTeam,
-    delete: adminsOrOwnTeam,
+    read: adminsAnyCaptainOrOwnPlayer,
+    create: createForAnyCaptain,
+    update: adminsOrAnyCaptain,
+    delete: adminsOrAnyCaptain,
   },
   hooks: {
     beforeChange: [setEventTeam],
@@ -49,7 +53,6 @@ export const attendance: CollectionConfig = {
       name: 'team',
       type: 'relationship',
       relationTo: 'teams',
-      required: true,
       admin: { readOnly: true, position: 'sidebar' },
     },
   ],

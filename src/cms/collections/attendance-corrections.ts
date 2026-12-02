@@ -1,8 +1,8 @@
 import type { CollectionConfig } from 'payload'
 
 import {
-  adminsOrOwnTeam,
-  adminsOwnTeamOrOwnPlayer,
+  adminsAnyCaptainOrOwnPlayer,
+  adminsOrAnyCaptain,
   createForOwnPlayer,
 } from '../access/members-app'
 import { adminField, admins } from '../access/roles'
@@ -25,9 +25,9 @@ export const attendanceCorrections: CollectionConfig = {
     defaultColumns: ['player', 'practice', 'status', 'updatedAt'],
   },
   access: {
-    read: adminsOwnTeamOrOwnPlayer,
+    read: adminsAnyCaptainOrOwnPlayer,
     create: createForOwnPlayer,
-    update: adminsOrOwnTeam,
+    update: adminsOrAnyCaptain,
     delete: admins,
   },
   hooks: {
@@ -80,7 +80,6 @@ export const attendanceCorrections: CollectionConfig = {
       name: 'team',
       type: 'relationship',
       relationTo: 'teams',
-      required: true,
       admin: { readOnly: true, position: 'sidebar' },
     },
   ],

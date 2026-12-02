@@ -33,13 +33,14 @@ describe('pickClubTeamId', () => {
 })
 
 describe('setEventTeam', () => {
-  it("takes the team from the fixture's ECC team", async () => {
-    const req = request({ fixtures: { team1: OPPONENT, team2: ECC_I } })
+  it('takes the team and the competition from the fixture', async () => {
+    const req = request({ fixtures: { team1: OPPONENT, team2: ECC_I, competition: { id: 3 } } })
 
     await expect(run({ fixture: 3, player: 30 }, req)).resolves.toEqual({
       fixture: 3,
       player: 30,
       team: 7,
+      competition: 3,
     })
   })
 
@@ -69,10 +70,27 @@ describe('setEventTeam', () => {
     await expect(run({ practice: 5, team: 7 }, req)).rejects.toThrow('does not match')
   })
 
-  it('refuses an event without an ECC team', async () => {
+  it('accepts a practice of the club, which has no team', async () => {
+    const req = request({ 'practice-sessions': { team: null } })
+
+    await expect(run({ practice: 5, player: 30 }, req)).resolves.toEqual({
+      practice: 5,
+      player: 30,
+      team: null,
+    })
+    await expect(run({ practice: 5, team: 7 }, req)).rejects.toThrow('does not match')
+  })
+
+  it('refuses a match without an ECC team, and a record without an event', async () => {
     const req = request({ fixtures: { team1: OPPONENT, team2: { id: 10, isClubTeam: false } } })
 
     await expect(run({ fixture: 3 }, req)).rejects.toThrow('does not belong')
-    await expect(run({}, req)).rejects.toThrow('does not belong')
+    await expect(run({}, req)).rejects.toThrow('needs a fixture or a practice')
+  })
+
+  it('refuses a requested team that does not match the match', async () => {
+    const req = request({ fixtures: { team1: OPPONENT, team2: ECC_I, competition: 3 } })
+
+    await expect(run({ fixture: 3, team: 8 }, req)).rejects.toThrow('does not match')
   })
 })

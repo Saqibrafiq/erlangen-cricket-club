@@ -87,6 +87,7 @@ export interface Config {
     'match-sheets': MatchSheet;
     'stored-files': StoredFile;
     squads: Squad;
+    'season-squads': SeasonSquad;
     spielerpasses: Spielerpass;
     'push-subscriptions': PushSubscription;
     'notification-log': NotificationLog;
@@ -117,6 +118,7 @@ export interface Config {
     'match-sheets': MatchSheetsSelect<false> | MatchSheetsSelect<true>;
     'stored-files': StoredFilesSelect<false> | StoredFilesSelect<true>;
     squads: SquadsSelect<false> | SquadsSelect<true>;
+    'season-squads': SeasonSquadsSelect<false> | SeasonSquadsSelect<true>;
     spielerpasses: SpielerpassesSelect<false> | SpielerpassesSelect<true>;
     'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
     'notification-log': NotificationLogSelect<false> | NotificationLogSelect<true>;
@@ -661,7 +663,7 @@ export interface User {
  */
 export interface PracticeSession {
   id: number;
-  team: number | Team;
+  team?: (number | null) | Team;
   date: string;
   /**
    * HH:mm, club time.
@@ -695,6 +697,7 @@ export interface AvailabilityResponse {
   response: 'going' | 'not-going';
   reason?: string | null;
   team?: (number | null) | Team;
+  competition?: (number | null) | Competition;
   updatedAt: string;
   createdAt: string;
 }
@@ -711,7 +714,7 @@ export interface Attendance {
    * Came without having answered Going.
    */
   isWalkIn?: boolean | null;
-  team: number | Team;
+  team?: (number | null) | Team;
   updatedAt: string;
   createdAt: string;
 }
@@ -729,7 +732,7 @@ export interface AttendanceCorrection {
   note?: string | null;
   status: 'requested' | 'accepted' | 'declined';
   decidedBy?: (number | null) | User;
-  team: number | Team;
+  team?: (number | null) | Team;
   updatedAt: string;
   createdAt: string;
 }
@@ -760,6 +763,7 @@ export interface MatchSheet {
   id: number;
   fixture: number | Fixture;
   team: number | Team;
+  competition?: (number | null) | Competition;
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -828,6 +832,36 @@ export interface Squad {
   statusChangedAt?: string | null;
   approvedAt?: string | null;
   team: number | Team;
+  competition?: (number | null) | Competition;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "season-squads".
+ */
+export interface SeasonSquad {
+  id: number;
+  /**
+   * The competition (and with it the season) this squad plays.
+   */
+  competition: number | Competition;
+  /**
+   * About 15 players; each player is in one squad of a season at most.
+   */
+  players?: (number | Player)[] | null;
+  /**
+   * A player of this squad.
+   */
+  captain?: (number | null) | Player;
+  /**
+   * A player of this squad, not the captain.
+   */
+  viceCaptain?: (number | null) | Player;
+  /**
+   * While on, the vice-captain has the captain’s tasks: check-in, squad selection, match day.
+   */
+  isViceCaptainStandingIn?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -984,6 +1018,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'squads';
         value: number | Squad;
+      } | null)
+    | ({
+        relationTo: 'season-squads';
+        value: number | SeasonSquad;
       } | null)
     | ({
         relationTo: 'spielerpasses';
@@ -1343,6 +1381,7 @@ export interface AvailabilityResponsesSelect<T extends boolean = true> {
   response?: T;
   reason?: T;
   team?: T;
+  competition?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1398,6 +1437,7 @@ export interface SpielerpassCardsSelect<T extends boolean = true> {
 export interface MatchSheetsSelect<T extends boolean = true> {
   fixture?: T;
   team?: T;
+  competition?: T;
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1446,6 +1486,20 @@ export interface SquadsSelect<T extends boolean = true> {
   statusChangedAt?: T;
   approvedAt?: T;
   team?: T;
+  competition?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "season-squads_select".
+ */
+export interface SeasonSquadsSelect<T extends boolean = true> {
+  competition?: T;
+  players?: T;
+  captain?: T;
+  viceCaptain?: T;
+  isViceCaptainStandingIn?: T;
   updatedAt?: T;
   createdAt?: T;
 }
