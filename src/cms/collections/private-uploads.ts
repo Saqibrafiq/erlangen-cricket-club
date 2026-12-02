@@ -36,7 +36,8 @@ export const matchSheets: CollectionConfig = {
     read: adminsOrOwnTeam,
     create: createForOwnTeam,
     update: adminsOrOwnTeam,
-    delete: admins,
+    // The captain may remove a wrong photo of their own team's sheet, not only replace it.
+    delete: adminsOrOwnTeam,
   },
   upload: PHOTO_UPLOAD,
   hooks: { beforeChange: [setEventTeam] },
