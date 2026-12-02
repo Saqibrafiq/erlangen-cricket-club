@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminsOrOwnPlayer, createForOwnPlayer, reasonReaders } from '../access/members-app'
-import { adminField, admins, members } from '../access/roles'
+import { adminField, members } from '../access/roles'
 import { REASON_MAX_LENGTH, validateOneEvent, validateReason } from '../fields/validate-event'
 import { setEventTeam } from '../hooks/set-event-team'
 
@@ -20,7 +20,8 @@ export const availabilityResponses: CollectionConfig = {
     read: members,
     create: createForOwnPlayer,
     update: adminsOrOwnPlayer,
-    delete: admins,
+    // A member may take their answer back ("no answer yet"); the app allows it until answers close.
+    delete: adminsOrOwnPlayer,
   },
   hooks: {
     beforeChange: [setEventTeam],
