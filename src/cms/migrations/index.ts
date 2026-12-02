@@ -28,6 +28,7 @@ import * as migration_20261122_235823_squad_no_shows_recorded from './20261122_2
 import * as migration_20261123_220045_push_subscription_locale from './20261123_220045_push_subscription_locale';
 import * as migration_20261123_233740_squad_status_stamp from './20261123_233740_squad_status_stamp';
 import * as migration_20261202_142352_season_squads from './20261202_142352_season_squads';
+import * as migration_20261202_232936_season_squad_team from './20261202_232936_season_squad_team';
 
 export const migrations = [
   {
@@ -178,6 +179,11 @@ export const migrations = [
   {
     up: migration_20261202_142352_season_squads.up,
     down: migration_20261202_142352_season_squads.down,
-    name: '20261202_142352_season_squads'
+    name: '20261202_142352_season_squads',
+  },
+  {
+    up: migration_20261202_232936_season_squad_team.up,
+    down: migration_20261202_232936_season_squad_team.down,
+    name: '20261202_232936_season_squad_team'
   },
 ];

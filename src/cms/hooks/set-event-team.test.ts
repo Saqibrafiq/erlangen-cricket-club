@@ -70,17 +70,6 @@ describe('setEventTeam', () => {
     await expect(run({ practice: 5, team: 7 }, req)).rejects.toThrow('does not match')
   })
 
-  it('accepts a practice of the club, which has no team', async () => {
-    const req = request({ 'practice-sessions': { team: null } })
-
-    await expect(run({ practice: 5, player: 30 }, req)).resolves.toEqual({
-      practice: 5,
-      player: 30,
-      team: null,
-    })
-    await expect(run({ practice: 5, team: 7 }, req)).rejects.toThrow('does not match')
-  })
-
   it('refuses a match without an ECC team, and a record without an event', async () => {
     const req = request({ fixtures: { team1: OPPONENT, team2: { id: 10, isClubTeam: false } } })
 

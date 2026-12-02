@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import {
   adminsAnyCaptainOrOwnPlayer,
-  adminsOrAnyCaptain,
+  adminsOrTeamCaptain,
   createForOwnPlayer,
 } from '../access/members-app'
 import { adminField, admins } from '../access/roles'
@@ -27,7 +27,7 @@ export const attendanceCorrections: CollectionConfig = {
   access: {
     read: adminsAnyCaptainOrOwnPlayer,
     create: createForOwnPlayer,
-    update: adminsOrAnyCaptain,
+    update: adminsOrTeamCaptain,
     delete: admins,
   },
   hooks: {

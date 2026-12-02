@@ -1,12 +1,12 @@
 import type { Access, FieldAccess, PayloadRequest, Where } from 'payload'
 
-import { getCaptainedCompetitionIds, isSquadCaptain } from './captaincy'
+import { getCaptainedCompetitionIds, getCaptainedTeamIds, isSquadCaptain } from './captaincy'
 import { getCaptainTeamId, getOwnPlayerId, isAdmin, relationId } from './roles'
 
 /**
  * Access rules for the members' app collections (ADR-0024; season squads: app ADR-0008). They hold
  * in the database itself, not only in the app: a player writes their own answers, a captain their
- * own squad's match records and the club's practices, the Board everything.
+ * own squad's match records and their team's weekly practice, the Board everything.
  *
  * Until the app has moved to season squads, a captain of a team (`captainOf`) keeps their team's
  * records too; that path retires with the field.
@@ -30,6 +30,12 @@ function ownTeam(user: Parameters<typeof getCaptainTeamId>[0]): Where | false {
 function ownPlayer(user: Parameters<typeof getOwnPlayerId>[0]): Where | false {
   const playerId = getOwnPlayerId(user)
   return playerId === null ? false : { player: { equals: playerId } }
+}
+
+/** A where clause matching practice records of the teams whose squads the member leads. */
+async function ownTeams(req: PayloadRequest): Promise<Where | false> {
+  const ids = await getCaptainedTeamIds(req)
+  return ids.length === 0 ? false : { team: { in: ids } }
 }
 
 /** A where clause matching match records of the squads the member leads, or `false`. */
@@ -57,13 +63,19 @@ export const adminsOrSquadCaptain: Access = async ({ req }) => {
   return anyOf([ownTeam(req.user), await ownSquads(req)])
 }
 
-/** Admins and any captain: the club's practices are open to all, so any captain checks one in. */
-export const adminsOrAnyCaptain: Access = async ({ req }) => {
-  if (isAdmin(req.user) || (await isSquadCaptain(req))) return true
-  return ownTeam(req.user)
+/**
+ * Admins: all; a captain: the practice records of their team (app ADR-0008, amended): each team's
+ * weekly practice is run and checked in by the captains of its squads.
+ */
+export const adminsOrTeamCaptain: Access = async ({ req }) => {
+  if (isAdmin(req.user)) return true
+  return anyOf([ownTeam(req.user), await ownTeams(req)])
 }
 
-/** Admins and any captain: all; a member: their own (e.g. their practice attendance). */
+/**
+ * Admins and any captain: all; a member: their own (e.g. their practice attendance). Any practice
+ * counts for every member (R-2), so a captain reads all attendance to judge eligibility.
+ */
 export const adminsAnyCaptainOrOwnPlayer: Access = async ({ req }) => {
   if (isAdmin(req.user) || (await isSquadCaptain(req))) return true
   return anyOf([ownTeam(req.user), ownPlayer(req.user)])
@@ -78,11 +90,24 @@ export const createForOwnPlayer: Access = ({ req, data }) => {
   )
 }
 
-/** Creating practice records (attendance): admins, any captain, or a team's captain for it. */
-export const createForAnyCaptain: Access = async ({ req, data }) => {
-  if (isAdmin(req.user) || (await isSquadCaptain(req))) return true
-  const teamId = getCaptainTeamId(req.user)
-  return teamId !== null && relationId((data as Doc | undefined)?.team) === teamId
+/**
+ * Creating a practice record (attendance): admins, or a captain of the practice's team. The team
+ * comes from the practice, never from the request.
+ */
+export const createForTeamCaptain: Access = async ({ req, data }) => {
+  if (isAdmin(req.user)) return true
+  const practiceId = relationId((data as Doc | undefined)?.practice)
+  if (practiceId === null) return false
+  const practice = await req.payload.findByID({
+    collection: 'practice-sessions',
+    id: practiceId,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const teamId = relationId(practice.team)
+  if (teamId === null) return false
+  return teamId === getCaptainTeamId(req.user) || (await getCaptainedTeamIds(req)).includes(teamId)
 }
 
 /**
@@ -128,16 +153,19 @@ export const squadSelectionReaders: FieldAccess = async ({ req, doc }) => {
 }
 
 /**
- * A reason for not going: only the member, the captain of the match's squad (any captain for a
- * practice, which is the club's) and admins read it (arc42 §8.3). Who is going is open to all
- * members (motion 2026/06); why someone is not, is not.
+ * A reason for not going: only the member, the captain of the match's squad (for a practice, the
+ * captains of its team) and admins read it (arc42 §8.3). Who is going is open to all members
+ * (motion 2026/06); why someone is not, is not.
  */
 export const reasonReaders: FieldAccess = async ({ req, doc }) => {
   if (isAdmin(req.user)) return true
   const record = doc as Doc | undefined
   const playerId = getOwnPlayerId(req.user)
   if (playerId !== null && relationId(record?.player) === playerId) return true
-  if (relationId(record?.practice) !== null && (await isSquadCaptain(req))) return true
+  const teamId = relationId(record?.team)
+  if (relationId(record?.practice) !== null && teamId !== null) {
+    if ((await getCaptainedTeamIds(req)).includes(teamId)) return true
+  }
   return leads(req, record)
 }
 

@@ -7,15 +7,16 @@ import { validateSeasonSquad } from '../hooks/validate-season-squad'
 /**
  * A competition's squad for its season (app ADR-0008): the players the Board picks in March, with
  * one captain and one vice-captain. Captaincy in the members' app comes from here: the captain, or
- * the vice-captain while standing in, leads the squad's matches. Every player is in one squad of a
- * season at most. Only the Board writes; the Board and captains see every squad, a member theirs.
+ * the vice-captain while standing in, leads the squad's matches and its team's weekly practice.
+ * Every player is in one squad of a season at most. Only the Board writes (in the app); the Board
+ * and captains see every squad, a member theirs.
  */
 export const seasonSquads: CollectionConfig = {
   slug: 'season-squads',
   labels: { singular: 'Season squad', plural: 'Season squads' },
   admin: {
     group: 'Members’ app',
-    defaultColumns: ['competition', 'captain', 'viceCaptain', 'isViceCaptainStandingIn'],
+    defaultColumns: ['competition', 'team', 'captain', 'viceCaptain', 'isViceCaptainStandingIn'],
   },
   access: {
     read: seasonSquadReaders,
@@ -33,6 +34,17 @@ export const seasonSquads: CollectionConfig = {
       unique: true,
       index: true,
       admin: { description: 'The competition (and with it the season) this squad plays.' },
+    },
+    {
+      name: 'team',
+      type: 'relationship',
+      relationTo: 'teams',
+      required: true,
+      index: true,
+      filterOptions: { isClubTeam: { equals: true } },
+      admin: {
+        description: 'ECC I or ECC II: its players practise, and its captain checks in, with them.',
+      },
     },
     {
       name: 'players',
