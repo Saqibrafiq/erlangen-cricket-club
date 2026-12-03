@@ -38,7 +38,8 @@ async function getPracticeTeam(req: PayloadRequest, id: number | string) {
  * The ECC team (and for a match, the competition) an answer, attendance record or squad belongs to,
  * derived from its fixture or practice, never taken from the request. A request that names another
  * team is refused, so a captain cannot record for a team they do not lead (ADR-0024). A match gives
- * the competition its season squad leads (app ADR-0008); a practice of the club has no team.
+ * the competition its season squad leads (app ADR-0008); a practice gives its team, whose captains
+ * check it in.
  */
 export const setEventTeam: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
   const stored = originalDoc as { fixture?: unknown; practice?: unknown } | undefined

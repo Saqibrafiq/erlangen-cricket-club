@@ -663,7 +663,7 @@ export interface User {
  */
 export interface PracticeSession {
   id: number;
-  team?: (number | null) | Team;
+  team: number | Team;
   date: string;
   /**
    * HH:mm, club time.
@@ -846,6 +846,10 @@ export interface SeasonSquad {
    * The competition (and with it the season) this squad plays.
    */
   competition: number | Competition;
+  /**
+   * ECC I or ECC II: its players practise, and its captain checks in, with them.
+   */
+  team: number | Team;
   /**
    * About 15 players; each player is in one squad of a season at most.
    */
@@ -1496,6 +1500,7 @@ export interface SquadsSelect<T extends boolean = true> {
  */
 export interface SeasonSquadsSelect<T extends boolean = true> {
   competition?: T;
+  team?: T;
   players?: T;
   captain?: T;
   viceCaptain?: T;

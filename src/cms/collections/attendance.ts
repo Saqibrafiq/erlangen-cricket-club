@@ -2,8 +2,8 @@ import type { CollectionConfig } from 'payload'
 
 import {
   adminsAnyCaptainOrOwnPlayer,
-  adminsOrAnyCaptain,
-  createForAnyCaptain,
+  adminsOrTeamCaptain,
+  createForTeamCaptain,
 } from '../access/members-app'
 import { setEventTeam } from '../hooks/set-event-team'
 
@@ -20,9 +20,9 @@ export const attendance: CollectionConfig = {
   },
   access: {
     read: adminsAnyCaptainOrOwnPlayer,
-    create: createForAnyCaptain,
-    update: adminsOrAnyCaptain,
-    delete: adminsOrAnyCaptain,
+    create: createForTeamCaptain,
+    update: adminsOrTeamCaptain,
+    delete: adminsOrTeamCaptain,
   },
   hooks: {
     beforeChange: [setEventTeam],

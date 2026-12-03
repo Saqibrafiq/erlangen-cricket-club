@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   adminsAnyCaptainOrOwnPlayer,
-  adminsOrAnyCaptain,
   adminsOrOwnPlayer,
   adminsOrSquadCaptain,
-  createForAnyCaptain,
+  adminsOrTeamCaptain,
   createForOwnPlayer,
   createForSquadCaptain,
+  createForTeamCaptain,
   reasonReaders,
   seasonSquadReaders,
   squadSelectionReaders,
@@ -27,8 +27,12 @@ const UNLINKED: SessionUser = { id: 4, role: 'player' }
 
 /** Which competitions each player leads, as the season squads say. */
 const LEADS: Record<string, number[]> = { '40': [3], '41': [4] }
+/** The ECC team of each squad: competition 3 is ECC I's (team 1), competition 4 ECC II's (14). */
+const COMPETITION_TEAM: Record<string, number> = { '3': 1, '4': 14 }
 /** Fixture 60 is a match of competition 3, fixture 61 of competition 4. */
 const FIXTURE_COMPETITION: Record<string, number> = { '60': 3, '61': 4 }
+/** Practice 9 is ECC I's, 10 ECC II's, 11 of the team-captain's team 7. */
+const PRACTICE_TEAM: Record<string, number> = { '9': 1, '10': 14, '11': 7 }
 
 type Where = { or: [{ captain: { equals: number } }] }
 
@@ -40,11 +44,18 @@ function request(user: SessionUser | null) {
       find: vi.fn(({ where }: { where: Where }) => {
         const playerId = String(where.or[0].captain.equals)
         return Promise.resolve({
-          docs: (LEADS[playerId] ?? []).map((competition) => ({ competition })),
+          docs: (LEADS[playerId] ?? []).map((competition) => ({
+            competition,
+            team: COMPETITION_TEAM[String(competition)],
+          })),
         })
       }),
-      findByID: vi.fn(({ id }: { id: number }) =>
-        Promise.resolve({ competition: FIXTURE_COMPETITION[String(id)] }),
+      findByID: vi.fn(({ collection, id }: { collection: string; id: number }) =>
+        Promise.resolve(
+          collection === 'practice-sessions'
+            ? { team: PRACTICE_TEAM[String(id)] ?? null }
+            : { competition: FIXTURE_COMPETITION[String(id)] },
+        ),
       ),
     },
   } as unknown as PayloadRequest
@@ -80,16 +91,17 @@ describe('adminsOrSquadCaptain', () => {
   })
 })
 
-describe('adminsOrAnyCaptain', () => {
-  it("gives every captain the club's practices, whichever squad they lead", async () => {
-    await expect(call(adminsOrAnyCaptain, SQUAD_CAPTAIN)).resolves.toBe(true)
-    await expect(call(adminsOrAnyCaptain, OTHER_CAPTAIN)).resolves.toBe(true)
-    await expect(call(adminsOrAnyCaptain, ADMIN)).resolves.toBe(true)
+describe('adminsOrTeamCaptain', () => {
+  it("gives a squad's captain the practice records of the squad's team, and the Board all", async () => {
+    await expect(call(adminsOrTeamCaptain, SQUAD_CAPTAIN)).resolves.toEqual({ team: { in: [1] } })
+    await expect(call(adminsOrTeamCaptain, OTHER_CAPTAIN)).resolves.toEqual({ team: { in: [14] } })
+    await expect(call(adminsOrTeamCaptain, ADMIN)).resolves.toBe(true)
   })
 
   it("keeps a team's captain on their team's practices, and a player off them", async () => {
-    await expect(call(adminsOrAnyCaptain, TEAM_CAPTAIN)).resolves.toEqual({ team: { equals: 7 } })
-    await expect(call(adminsOrAnyCaptain, PLAYER)).resolves.toBe(false)
+    await expect(call(adminsOrTeamCaptain, TEAM_CAPTAIN)).resolves.toEqual({ team: { equals: 7 } })
+    await expect(call(adminsOrTeamCaptain, PLAYER)).resolves.toBe(false)
+    await expect(call(adminsOrTeamCaptain, UNLINKED)).resolves.toBe(false)
   })
 })
 
@@ -116,17 +128,33 @@ describe('createForOwnPlayer', () => {
   })
 })
 
-describe('createForAnyCaptain', () => {
-  it('lets any captain record practice attendance, and a team captain their team only', async () => {
-    await expect(call(createForAnyCaptain, SQUAD_CAPTAIN, { data: {} })).resolves.toBe(true)
+describe('createForTeamCaptain', () => {
+  it("lets a captain record attendance only at their squad's team's practice", async () => {
     await expect(
-      call(createForAnyCaptain, TEAM_CAPTAIN, { data: { team: { id: 7 } } }),
+      call(createForTeamCaptain, SQUAD_CAPTAIN, { data: { practice: 9 } }),
     ).resolves.toBe(true)
-    await expect(call(createForAnyCaptain, TEAM_CAPTAIN, { data: { team: 8 } })).resolves.toBe(
+    await expect(
+      call(createForTeamCaptain, SQUAD_CAPTAIN, { data: { practice: 10 } }),
+    ).resolves.toBe(false)
+    // The team comes from the practice: a team named in the request changes nothing.
+    await expect(
+      call(createForTeamCaptain, SQUAD_CAPTAIN, { data: { practice: 10, team: 1 } }),
+    ).resolves.toBe(false)
+    await expect(call(createForTeamCaptain, SQUAD_CAPTAIN, { data: {} })).resolves.toBe(false)
+  })
+
+  it("keeps a team's captain on their team, the Board everywhere, a player nowhere", async () => {
+    await expect(
+      call(createForTeamCaptain, TEAM_CAPTAIN, { data: { practice: 11 } }),
+    ).resolves.toBe(true)
+    await expect(call(createForTeamCaptain, TEAM_CAPTAIN, { data: { practice: 9 } })).resolves.toBe(
       false,
     )
-    await expect(call(createForAnyCaptain, PLAYER, { data: { team: 7 } })).resolves.toBe(false)
-    await expect(call(createForAnyCaptain, ADMIN, {})).resolves.toBe(true)
+    await expect(call(createForTeamCaptain, PLAYER, { data: { practice: 9 } })).resolves.toBe(false)
+    await expect(
+      call(createForTeamCaptain, SQUAD_CAPTAIN, { data: { practice: 99 } }),
+    ).resolves.toBe(false)
+    await expect(call(createForTeamCaptain, ADMIN, {})).resolves.toBe(true)
   })
 })
 
@@ -179,7 +207,7 @@ describe('squadSelectionReaders', () => {
 
 describe('reasonReaders', () => {
   const matchAnswer = { player: 30, fixture: 60, competition: 3 }
-  const practiceAnswer = { player: 30, practice: 9 }
+  const practiceAnswer = { player: 30, practice: 9, team: 1 }
 
   it("lets the member, the match's squad captain and admins read a reason", async () => {
     await expect(call(reasonReaders, PLAYER, { doc: matchAnswer })).resolves.toBe(true)
@@ -195,8 +223,9 @@ describe('reasonReaders', () => {
     await expect(call(reasonReaders, UNLINKED, { doc: undefined })).resolves.toBe(false)
   })
 
-  it("shows a practice reason to every captain: practices are the club's", async () => {
-    await expect(call(reasonReaders, OTHER_CAPTAIN, { doc: practiceAnswer })).resolves.toBe(true)
+  it("shows a practice reason to the captains of the practice's team only", async () => {
+    await expect(call(reasonReaders, SQUAD_CAPTAIN, { doc: practiceAnswer })).resolves.toBe(true)
+    await expect(call(reasonReaders, OTHER_CAPTAIN, { doc: practiceAnswer })).resolves.toBe(false)
     await expect(
       call(reasonReaders, { ...PLAYER, player: 31 }, { doc: practiceAnswer }),
     ).resolves.toBe(false)
